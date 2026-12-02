@@ -3,6 +3,7 @@
 namespace App\Listeners;
 
 use App\Events\SensorDataReceived;
+use App\Models\SensorReading;
 use App\Services\Telegram\TelegramNotifier;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -67,10 +68,16 @@ class SendPumpTelegramNotification
 
     /**
      * Ambil status pompa dari point (bool hasil cast model) atau payload.
+     * Kalau keduanya tidak membawa pompa (firmware baru hanya mengirimnya
+     * lewat iot/status), baca status terakhir dari database.
      */
     private function pumpState(SensorDataReceived $event): ?bool
     {
         $raw = $event->point['pompa'] ?? $event->payload['pompa'] ?? null;
+
+        if ($raw === null) {
+            $raw = SensorReading::whereNotNull('pompa')->latest('measured_at')->value('pompa');
+        }
 
         if (is_bool($raw)) {
             return $raw;
