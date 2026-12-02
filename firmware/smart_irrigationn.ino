@@ -7,7 +7,7 @@
 #include <Adafruit_SSD1306.h>
 
 // ======================= KONFIGURASI =======================
-// WiFi & MQTT (ganti sesuai jaringan/broker Anda)
+// WiFi & MQTT 
 const char* WIFI_SSID   = "fh_1ec668";
 const char* WIFI_PASS   = "wlane13997";
 const char* MQTT_SERVER = "mqtt.avriyyy.my.id";
@@ -25,10 +25,10 @@ const long GMT_OFFSET_SEC = 7 * 3600;
 
 // Pin 
 #define PIN_SOIL   34   
-#define PIN_DHT    4   
+#define PIN_DHT    4    
 #define PIN_RELAY  26   
-#define PIN_SDA    21   
-#define PIN_SCL    22  
+#define PIN_SDA    21  
+#define PIN_SCL    22 
 
 const bool RELAY_ACTIVE_LOW = true;
 
@@ -36,21 +36,19 @@ const int ADC_DRY = 2728;
 const int ADC_WET = 1005;
 const int ADC_SAMPLES = 20;
 
-// Moving average (rata-rata bergerak) atas pembacaan soil moisture.
-// Tiap siklus 1 detik menghasilkan 1 pembacaan, jadi jendela 5 = rata-rata 5 detik terakhir.
-// Makin besar jendela: makin halus, tapi respons makin lambat (lag ~ (N-1)/2 detik).
+// Moving average atas pembacaan soil moisture.
 const int MA_WINDOW = 5;
 
 // Logika kendali
-const float SETPOINT = 70.0;               
-const unsigned long PUMP_WINDOW_MS = 10000;  
-const unsigned long LOOP_MS = 1000;          
+const float SETPOINT = 70.0;             
+const unsigned long PUMP_WINDOW_MS = 10000;  // periode time-proportioning
+const unsigned long LOOP_MS = 1000; 
 
 // Parameter PID 
-float Kp = 10.0;
-float Ki = 0.0;
-float Kd = 1.0;
-const float INTEGRAL_MAX = 100.0;  // batas anti-windup (dalam satuan output %)
+const float Kp = 4.0;
+const float Ki = 0.05;
+const float Kd = 1.0;
+const float INTEGRAL_MAX = 100.0;  // batas anti-windup (%)
 
 // OLED
 #define SCREEN_W 128
@@ -77,11 +75,6 @@ bool pumpOn = false;
 float integral = 0, prevError = 0, pidOutput = 0;
 unsigned long windowStart = 0;
 
-// TUNING: mode manual untuk uji respons (hapus blok bertanda TUNING jika tidak dipakai)
-bool manualMode = false;
-float manualDuty = 0;           // duty pompa manual (%)
-unsigned long manualEnd = 0;    // pengaman: duty manual otomatis 0 setelah 3 menit
-
 unsigned long lastLoop = 0, lastDht = 0, lastWifiTry = 0, lastMqttTry = 0, lastPublish = 0;
 bool lastPublishedPump = false;
 
@@ -101,8 +94,6 @@ int readSoilRaw() {
 }
 
 // Moving average: rata-rata MA_WINDOW pembacaan terakhir.
-// Saat buffer belum penuh (awal menyala), rata-rata hanya dari data yang ada,
-// jadi nilai awal tidak tertarik ke 0.
 int movingAverage(int newVal) {
   if (maCount < MA_WINDOW) {
     maBuf[maIndex] = newVal;
@@ -131,7 +122,7 @@ float calcVPD(float t, float rh) {
 void readDHT() {
   float t = dht.readTemperature();
   float h = dht.readHumidity();
-  if (!isnan(t) && !isnan(h)) {  // simpan hanya jika pembacaan valid
+  if (!isnan(t) && !isnan(h)) { 
     temperature = t;
     humidity = h;
     vpd = calcVPD(t, h);
@@ -146,17 +137,6 @@ void resetPID() {
 
 // ======================= KENDALI POMPA =======================
 void controlPump(float dt) {
-  // TUNING: mode manual melewati PID
-  if (manualMode) {
-    unsigned long now = millis();
-    if (now > manualEnd) manualDuty = 0;  // pengaman 3 menit
-    pidOutput = manualDuty;
-    if (now - windowStart >= PUMP_WINDOW_MS) windowStart = now;
-    unsigned long onTime = (unsigned long)(pidOutput / 100.0f * PUMP_WINDOW_MS);
-    setRelay((now - windowStart) < onTime);
-    return;
-  }
-
   // Kelembaban >= setpoint: pompa OFF, integral direset
   if (soilPct >= SETPOINT) {
     resetPID();
@@ -169,7 +149,7 @@ void controlPump(float dt) {
   // Kelembaban < setpoint: PID aktif
   float error = SETPOINT - soilPct;
   integral += error * dt;
-  if (Ki > 0) {  // anti-windup
+  if (Ki > 0) {  // anti-windup: batasi kontribusi integral
     float iMax = INTEGRAL_MAX / Ki;
     integral = constrain(integral, -iMax, iMax);
   }
@@ -184,24 +164,6 @@ void controlPump(float dt) {
   if (now - windowStart >= PUMP_WINDOW_MS) windowStart = now;
   unsigned long onTime = (unsigned long)(pidOutput / 100.0f * PUMP_WINDOW_MS);
   setRelay((now - windowStart) < onTime);
-}
-
-void handleSerial() {
-  if (!Serial.available()) return;
-  String s = Serial.readStringUntil('\n');
-  s.trim();
-  if (s.startsWith("kp=")) Kp = s.substring(3).toFloat();
-  else if (s.startsWith("ki=")) Ki = s.substring(3).toFloat();
-  else if (s.startsWith("kd=")) Kd = s.substring(3).toFloat();
-  else if (s.startsWith("u")) {
-    manualMode = true;
-    manualDuty = constrain(s.substring(1).toFloat(), 0.0f, 100.0f);
-    manualEnd = millis() + 180000UL;
-    windowStart = millis();
-  }
-  else if (s == "auto") { manualMode = false; resetPID(); }
-  Serial.printf("[cmd] Kp=%.3f Ki=%.4f Kd=%.3f manual=%d duty=%.0f\n",
-                Kp, Ki, Kd, manualMode, manualDuty);
 }
 
 // ======================= OLED =======================
@@ -272,11 +234,10 @@ void publishData() {
     strcpy(ts, "null");
   }
 
-  // Nilai PID ikut dikirim supaya dashboard bisa menampilkan output dan
-  // error, serta menyimpannya untuk penelitian/forecasting.
+  // iot/sensor: data pembacaan sensor saja (status pompa ada di iot/status)
   snprintf(buf, sizeof(buf),
-           "{\"device\":\"%s\",\"soil\":%.1f,\"suhu\":%s,\"rh\":%s,\"pompa\":%d,\"pid\":%.0f,\"err\":%.1f,\"ts\":%s}",
-           DEVICE_ID, soilPct, tStr, hStr, pumpOn ? 1 : 0, pidOutput, SETPOINT - soilPct, ts);
+           "{\"device\":\"%s\",\"soil\":%.1f,\"suhu\":%s,\"rh\":%s,\"ts\":%s}",
+           DEVICE_ID, soilPct, tStr, hStr, ts);
   mqtt.publish(MQTT_TOPIC_SENSOR, buf);
 
   // iot/status: status pompa + VPD + output PID (%) + error PID (%)
@@ -291,7 +252,7 @@ void publishData() {
 void setup() {
   Serial.begin(115200);
 
-  digitalWrite(PIN_RELAY, HIGH);  
+  digitalWrite(PIN_RELAY, HIGH);  // relay aktif LOW: pastikan OFF sebelum pin jadi OUTPUT
   pinMode(PIN_RELAY, OUTPUT);
   setRelay(false);  // relay OFF saat mulai
 
@@ -326,7 +287,6 @@ void setup() {
 }
 
 void loop() {
-  handleSerial();         // TUNING
   maintainConnections();  // tidak memblokir; sistem tetap jalan tanpa jaringan
 
   unsigned long now = millis();
