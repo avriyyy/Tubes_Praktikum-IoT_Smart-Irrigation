@@ -30,6 +30,7 @@ class TelegramWatchdog
         }
 
         $offline = now()->diffInMinutes($latest->measured_at, true) >= self::OFFLINE_AFTER_MINUTES;
+        // Flag sekali-kirim: jangan spam alert tiap putaran cek.
         $alerted = (bool) Cache::get('telegram_esp_offline', false);
 
         if ($offline && ! $alerted) {

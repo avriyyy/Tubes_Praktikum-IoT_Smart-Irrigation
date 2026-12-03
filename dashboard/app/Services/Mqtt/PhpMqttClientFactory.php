@@ -8,6 +8,7 @@ class PhpMqttClientFactory implements MqttClientFactory
 {
     public function create(): MqttClient
     {
+        // Real broker client; tests swap this factory for a fake one.
         return new MqttClient(
             config('mqtt.host'),
             config('mqtt.port'),

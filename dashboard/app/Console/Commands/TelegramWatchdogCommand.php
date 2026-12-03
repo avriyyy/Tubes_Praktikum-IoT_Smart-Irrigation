@@ -24,6 +24,7 @@ class TelegramWatchdogCommand extends Command
                 Log::warning('Watchdog Telegram gagal.', ['error' => $exception->getMessage()]);
             }
 
+            // Cek sekali per menit; alert tetap sekali per kejadian karena flag-nya di watchdog.
             sleep(60);
         }
     }

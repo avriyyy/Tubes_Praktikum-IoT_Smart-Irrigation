@@ -23,6 +23,7 @@ class MqttMessageHandler
         $sensorTopic = config('mqtt.topics.sensor');
         $statusTopic = config('mqtt.topics.status');
 
+        // Tiap pesan jadi satu baris: sensor dan status disimpan terpisah.
         if ($topic === $sensorTopic) {
             $reading = $this->storeSensorReading($payload);
             $this->dispatch(fn () => SensorDataReceived::dispatch($topic, $payload, $this->point($reading)));
@@ -125,6 +126,7 @@ class MqttMessageHandler
         // offset-bearing timestamp is stored with its wall time shifted.
         $parsed = $parsed->copy()->setTimezone(config('app.timezone'));
 
+        // Tolak timestamp lebih dari 5 menit ke masa depan (jam ESP ngaco).
         return $parsed->isAfter(now()->addMinutes(5)) ? now() : $parsed;
     }
 }

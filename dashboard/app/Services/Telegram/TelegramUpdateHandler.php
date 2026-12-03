@@ -25,11 +25,13 @@ class TelegramUpdateHandler
         $chatId = (string) ($message['chat']['id'] ?? '');
         $configured = (string) config('services.telegram.chat_id', '');
 
+        // Abaikan pesan dari chat lain: bot ini privat.
         if ($chatId === '' || $configured === '' || $chatId !== $configured) {
             return;
         }
 
         $command = explode(' ', trim((string) ($message['text'] ?? '')))[0] ?? '';
+        // Buang @namabot supaya "/status@namabot" tetap dikenali.
         $command = explode('@', $command)[0];
 
         if ($command === '/status') {

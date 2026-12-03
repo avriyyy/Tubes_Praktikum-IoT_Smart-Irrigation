@@ -28,6 +28,7 @@ class MqttService
                 }, config('mqtt.qos'));
             }
 
+            // Blocking loop: runs until stop() is called or the connection fails.
             $client->loop(true);
         } finally {
             $this->activeClient = null;

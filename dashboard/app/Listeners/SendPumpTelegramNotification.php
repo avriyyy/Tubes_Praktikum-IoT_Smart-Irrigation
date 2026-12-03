@@ -52,6 +52,7 @@ class SendPumpTelegramNotification
 
         Cache::put('telegram_pump_last', $pumpOn);
 
+        // Bacaan pertama setelah restart hanya mengisi cache, tanpa bunyi.
         if ($previous === null) {
             return;
         }

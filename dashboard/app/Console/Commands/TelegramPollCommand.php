@@ -27,6 +27,7 @@ class TelegramPollCommand extends Command
             return self::FAILURE;
         }
 
+        // Offset terakhir disimpan di cache supaya update lama tidak diproses ulang setelah restart.
         $offset = (int) Cache::get('telegram_update_offset', 0);
 
         while (true) {
@@ -53,6 +54,8 @@ class TelegramPollCommand extends Command
      */
     private function fetchUpdates(string $token, int $offset): array
     {
+        // Timeout HTTP (35 dtk) harus lebih besar dari long-poll Telegram (30 dtk)
+        // supaya request tidak diputus duluan oleh client.
         $response = Http::timeout(35)->get(
             "https://api.telegram.org/bot{$token}/getUpdates",
             ['offset' => $offset, 'timeout' => 30, 'allowed_updates' => ['message']],

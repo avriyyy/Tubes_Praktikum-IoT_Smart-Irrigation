@@ -24,6 +24,7 @@ class TelegramNotifier
         }
 
         try {
+            // throw() melempar gagal kirim ke catch, jadi hanya tercatat warning.
             Http::timeout(5)->post(
                 "https://api.telegram.org/bot{$token}/sendMessage",
                 ['chat_id' => $chatId, 'text' => $text],

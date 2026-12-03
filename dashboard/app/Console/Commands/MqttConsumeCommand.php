@@ -20,6 +20,8 @@ class MqttConsumeCommand extends Command
     {
         $this->info('Connecting to MQTT broker at '.config('mqtt.host').':'.config('mqtt.port').' ...');
 
+        // Graceful shutdown: Ctrl+C interrupts the loop so the client
+        // disconnects cleanly instead of dying mid-message.
         if (extension_loaded('pcntl')) {
             pcntl_async_signals(true);
             pcntl_signal(SIGINT, fn () => $mqtt->stop());

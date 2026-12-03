@@ -18,6 +18,7 @@ class MqttPublishCommand extends Command
     public function handle(MqttService $mqtt): int
     {
         try {
+            // CLI arguments always arrive as strings, so cast them first.
             $mqtt->publish(
                 $this->argument('topic'),
                 $this->argument('message'),
