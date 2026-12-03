@@ -9,11 +9,11 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
 #[Signature('telegram:watchdog')]
-#[Description('Watch the ESP feed and alert on Telegram when it goes silent or recovers.')]
+#[Description('Awasi data ESP dan kirim alert Telegram saat hening atau pulih.')]
 class TelegramWatchdogCommand extends Command
 {
     /**
-     * Execute the console command.
+     * Jalankan perintah console.
      */
     public function handle(TelegramWatchdog $watchdog): int
     {

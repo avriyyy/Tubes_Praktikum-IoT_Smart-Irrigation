@@ -13,7 +13,7 @@ class SendPumpTelegramNotification
     public function __construct(private TelegramNotifier $notifier) {}
 
     /**
-     * Handle the event.
+     * Tangani event.
      *
      * Notifikasi hanya dikirim saat status pompa berubah, karena data
      * sensor masuk tiap 5 detik. Tanpa pengecekan ini channel bakal

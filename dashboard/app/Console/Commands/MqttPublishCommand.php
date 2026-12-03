@@ -9,16 +9,16 @@ use Illuminate\Console\Command;
 use PhpMqtt\Client\Exceptions\MqttClientException;
 
 #[Signature('mqtt:publish {topic} {message} {--qos=0} {--retain}')]
-#[Description('Publish a message to an MQTT topic.')]
+#[Description('Kirim pesan ke topik MQTT.')]
 class MqttPublishCommand extends Command
 {
     /**
-     * Execute the console command.
+     * Jalankan perintah console.
      */
     public function handle(MqttService $mqtt): int
     {
         try {
-            // CLI arguments always arrive as strings, so cast them first.
+            // Argumen CLI selalu berupa string, jadi di-cast dulu.
             $mqtt->publish(
                 $this->argument('topic'),
                 $this->argument('message'),

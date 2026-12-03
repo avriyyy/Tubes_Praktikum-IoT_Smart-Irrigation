@@ -10,18 +10,18 @@ use Illuminate\Console\Command;
 use PhpMqtt\Client\Exceptions\MqttClientException;
 
 #[Signature('mqtt:consume')]
-#[Description('Subscribe to MQTT topics and process incoming IoT messages.')]
+#[Description('Berlangganan topik MQTT dan memproses pesan IoT yang masuk.')]
 class MqttConsumeCommand extends Command
 {
     /**
-     * Execute the console command.
+     * Jalankan perintah console.
      */
     public function handle(MqttService $mqtt, MqttMessageHandler $handler): int
     {
         $this->info('Connecting to MQTT broker at '.config('mqtt.host').':'.config('mqtt.port').' ...');
 
-        // Graceful shutdown: Ctrl+C interrupts the loop so the client
-        // disconnects cleanly instead of dying mid-message.
+        // Mati yang rapi: Ctrl+C memutus loop sehingga client
+        // disconnect bersih, bukan mati di tengah pesan.
         if (extension_loaded('pcntl')) {
             pcntl_async_signals(true);
             pcntl_signal(SIGINT, fn () => $mqtt->stop());

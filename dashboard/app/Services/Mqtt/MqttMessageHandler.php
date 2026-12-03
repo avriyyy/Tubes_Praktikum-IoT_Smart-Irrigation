@@ -38,8 +38,8 @@ class MqttMessageHandler
     }
 
     /**
-     * Broadcast must never break ingestion: if the websocket server is down,
-     * the reading is already stored and the dashboard keeps polling.
+     * Broadcast tidak boleh merusak ingestion: kalau server websocket mati,
+     * bacaan sudah tersimpan dan dashboard tetap polling.
      */
     private function dispatch(callable $dispatch): void
     {
@@ -51,7 +51,7 @@ class MqttMessageHandler
     }
 
     /**
-     * Shape the stored row exactly like one history API row.
+     * Bentuk baris tersimpan persis seperti satu baris API history.
      *
      * @return array<string, mixed>
      */
@@ -122,8 +122,8 @@ class MqttMessageHandler
             return now();
         }
 
-        // Columns are timezone-naive UTC: normalize first, otherwise an
-        // offset-bearing timestamp is stored with its wall time shifted.
+        // Kolom waktu tidak menyimpan zona (UTC): normalisasi dulu, kalau tidak
+        // timestamp ber-offset tersimpan dengan waktunya bergeser.
         $parsed = $parsed->copy()->setTimezone(config('app.timezone'));
 
         // Tolak timestamp lebih dari 5 menit ke masa depan (jam ESP ngaco).

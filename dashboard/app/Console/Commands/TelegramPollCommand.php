@@ -11,11 +11,11 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 #[Signature('telegram:poll')]
-#[Description('Poll Telegram updates and answer /status with the latest sensor reading.')]
+#[Description('Poll update Telegram dan jawab /status dengan bacaan sensor terakhir.')]
 class TelegramPollCommand extends Command
 {
     /**
-     * Execute the console command.
+     * Jalankan perintah console.
      */
     public function handle(TelegramUpdateHandler $handler): int
     {

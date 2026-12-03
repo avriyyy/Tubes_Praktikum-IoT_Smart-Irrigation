@@ -12,8 +12,8 @@ class MqttService
     public function __construct(private MqttClientFactory $clientFactory) {}
 
     /**
-     * Subscribe to the sensor and status topics and forward every incoming
-     * message to the callback. Runs until stop() is called or the loop fails.
+     * Berlangganan topik sensor dan status lalu teruskan tiap pesan masuk
+     * ke callback. Jalan sampai stop() dipanggil atau loop gagal.
      *
      * @param  callable(string $topic, string $message): void  $messageCallback
      */
@@ -28,7 +28,7 @@ class MqttService
                 }, config('mqtt.qos'));
             }
 
-            // Blocking loop: runs until stop() is called or the connection fails.
+            // Loop blocking: jalan sampai stop() dipanggil atau koneksi gagal.
             $client->loop(true);
         } finally {
             $this->activeClient = null;
@@ -82,7 +82,7 @@ class MqttService
         $settings = (new ConnectionSettings)
             ->setKeepAliveInterval(config('mqtt.keep_alive'))
             ->setConnectTimeout(config('mqtt.connect_timeout'))
-            // The client forbids automatic reconnects with a clean session.
+            // Client melarang reconnect otomatis saat sesi bersih.
             ->setReconnectAutomatically(! config('mqtt.clean_session'));
 
         $username = config('mqtt.username');
